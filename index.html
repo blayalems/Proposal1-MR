@@ -1,466 +1,582 @@
-import React, { useState } from 'react';
-import { 
-  Activity, 
-  Thermometer, 
-  Cpu, 
-  Radio, 
-  Users, 
-  ShieldAlert, 
-  Target, 
-  Zap,
-  BookOpen,
-  Settings,
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vital Signs Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Utilities and Animations */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        @keyframes fadeInSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(1rem);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
-// --- Data Models ---
+        .tab-content {
+            animation: fadeInSlideUp 0.5s ease-out forwards;
+        }
 
-const authors = [
-  { name: "Lemuel Blaya", email: "l.blaya.551860@umindanao.edu.ph" },
-  { name: "Angelo Diaz", email: "a.diaz.552518@umindanao.edu.ph" },
-  { name: "Blessie Angelie Mugat", email: "b.mugat.560558@umindanao.edu.ph" }
-];
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-teal-200 selection:text-teal-900">
 
-const materials = [
-  { item: "MR60BHA2 Kit (XIAO ESP32-C6)", purpose: "Non-contact HR & RR detection", specs: "60 GHz FMCW, 512 KB SRAM, Range: 1.5m, Power: 0.8W", cost: "₱1,400–1,500" },
-  { item: "MLX90614 IR", purpose: "Rapid superficial skin temp reading", specs: "Accuracy: ±0.5°C, FOV: 35°, Range: ≤0.1m", cost: "₱250–450" },
-  { item: "Output Peripherals", purpose: "Audio-visual triage alerts", specs: "5V Active Buzzer, 20x4 I2C LCD Display", cost: "₱200–350" },
-  { item: "5V Powerbank", purpose: "Portable power for disaster zones", specs: "10000 mAh (Est. capacity)", cost: "User supplied" }
-];
+    <!-- Hero Header - Material Expressive -->
+    <header class="bg-gradient-to-br from-teal-800 via-teal-700 to-cyan-800 text-white pt-20 pb-24 px-6 md:px-12 rounded-b-[3rem] shadow-2xl relative overflow-hidden">
+        <!-- Background decorative blobs -->
+        <div class="absolute top-0 left-0 w-96 h-96 bg-teal-500 opacity-20 rounded-full mix-blend-multiply filter blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
+        <div class="absolute bottom-0 right-0 w-96 h-96 bg-cyan-400 opacity-20 rounded-full mix-blend-multiply filter blur-3xl transform translate-x-1/2 translate-y-1/2"></div>
 
-const powerBudget = [
-  { component: "MR60BHA2 Kit", voltage: "5.0", current: "160.0", power: "800.0", percent: "68%" },
-  { component: "20×4 LCD", voltage: "5.0", current: "60.0", power: "300.0", percent: "26%" },
-  { component: "MLX90614 IR Sensor", voltage: "3.3", current: "2.0", power: "6.6", percent: "1%" },
-  { component: "Buzzer & LEDs", voltage: "5.0", current: "13.0", power: "65.0", percent: "5%" }
-];
-
-const objectives = [
-  { title: "Respiratory Rate (RR)", desc: "Validate DSP pipeline for resting RR estimation within ±2 breaths/min using a mechanical chest phantom.", icon: <Activity className="w-6 h-6 text-blue-600" /> },
-  { title: "Skin Temperature", desc: "Assess MLX90614 IR sensor accuracy within ±0.3°C against a clinically calibrated reference.", icon: <Thermometer className="w-6 h-6 text-orange-500" /> },
-  { title: "Alert Reliability", desc: "Characterize alert reliability with false-alarm rates < 5% during no-subject presence tests.", icon: <ShieldAlert className="w-6 h-6 text-red-500" /> },
-  { title: "Heart Rate (HR)", desc: "Report HR estimation as an exploratory finding due to 60GHz contactless detection complexity.", icon: <Activity className="w-6 h-6 text-pink-500" /> }
-];
-
-export default function App() {
-  const [activeTab, setActiveTab] = useState('overview');
-
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-teal-200 selection:text-teal-900">
-      
-      {/* Hero Header - Material Expressive */}
-      <header className="bg-gradient-to-br from-teal-800 via-teal-700 to-cyan-800 text-white pt-20 pb-24 px-6 md:px-12 rounded-b-[3rem] shadow-2xl relative overflow-hidden">
-        {/* Background decorative blobs */}
-        <div className="absolute top-0 left-0 w-96 h-96 bg-teal-500 opacity-20 rounded-full mix-blend-multiply filter blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-cyan-400 opacity-20 rounded-full mix-blend-multiply filter blur-3xl transform translate-x-1/2 translate-y-1/2"></div>
-
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="bg-teal-400/30 text-teal-50 px-4 py-1.5 rounded-full text-sm font-semibold tracking-wide backdrop-blur-sm border border-teal-400/50">
-              Research Proposal
-            </span>
-            <span className="bg-cyan-400/30 text-cyan-50 px-4 py-1.5 rounded-full text-sm font-semibold tracking-wide backdrop-blur-sm border border-cyan-400/50 flex items-center gap-2">
-              <Radio className="w-4 h-4" /> 60-GHz mmWave
-            </span>
-          </div>
-          
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight mb-8 tracking-tight">
-            Vital Signs Monitoring System <br className="hidden md:block"/> Using ESP32 for Disaster Triage
-          </h1>
-          
-          <div className="flex flex-wrap gap-6 items-start mb-10">
-            {authors.map((author, idx) => (
-              <div key={idx} className="flex flex-col">
-                <span className="font-semibold text-lg">{author.name}</span>
-                <span className="text-teal-200 text-sm">{author.email}</span>
-              </div>
-            ))}
-            <div className="flex flex-col ml-0 md:ml-8 border-l-2 border-teal-500/50 pl-6">
-              <span className="font-medium text-teal-100">Electronics Engineering Program</span>
-              <span className="text-teal-200 text-sm">College of Engineering Education</span>
-              <span className="text-teal-200 text-sm">University of Mindanao, Davao City</span>
+        <div class="max-w-6xl mx-auto relative z-10">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-teal-400/30 text-teal-50 px-4 py-1.5 rounded-full text-sm font-semibold tracking-wide backdrop-blur-sm border border-teal-400/50">
+                    Research Proposal
+                </span>
+                <span class="bg-cyan-400/30 text-cyan-50 px-4 py-1.5 rounded-full text-sm font-semibold tracking-wide backdrop-blur-sm border border-cyan-400/50 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                    60-GHz mmWave
+                </span>
             </div>
-          </div>
+            
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight mb-8 tracking-tight">
+                Vital Signs Monitoring System <br class="hidden md:block"/> Using ESP32 for Disaster Triage
+            </h1>
+            
+            <div class="flex flex-wrap gap-6 items-start mb-10">
+                <div class="flex flex-col">
+                    <span class="font-semibold text-lg">Lemuel Blaya</span>
+                    <span class="text-teal-200 text-sm">l.blaya.551860@umindanao.edu.ph</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-semibold text-lg">Angelo Diaz</span>
+                    <span class="text-teal-200 text-sm">a.diaz.552518@umindanao.edu.ph</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-semibold text-lg">Blessie Angelie Mugat</span>
+                    <span class="text-teal-200 text-sm">b.mugat.560558@umindanao.edu.ph</span>
+                </div>
+                <div class="flex flex-col ml-0 md:ml-8 border-l-2 border-teal-500/50 pl-6">
+                    <span class="font-medium text-teal-100">Electronics Engineering Program</span>
+                    <span class="text-teal-200 text-sm">College of Engineering Education</span>
+                    <span class="text-teal-200 text-sm">University of Mindanao, Davao City</span>
+                </div>
+            </div>
 
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 md:p-8 rounded-3xl max-w-4xl">
-            <h3 className="text-xl font-bold mb-3 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-teal-300" /> Abstract
-            </h3>
-            <p className="text-teal-50 leading-relaxed text-lg">
-              Overcrowded evacuation centers in disaster-prone regions like Davao City require rapid, automated triage to replace slow, contact-based monitoring. This study validates a handheld 60-Gigahertz (GHz) millimeter-wave radar and infrared sensor prototype. By targeting resting Respiratory Rate (RR) estimation within a ±2 breaths/min equivalence margin and skin temperature within ±0.3°C, this non-contact approach provides foundational data for developing scalable triage tools for mass-casualty events.
-            </p>
-          </div>
+            <div class="bg-white/10 backdrop-blur-md border border-white/20 p-6 md:p-8 rounded-3xl max-w-4xl">
+                <h3 class="text-xl font-bold mb-3 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-teal-300"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    Abstract
+                </h3>
+                <p class="text-teal-50 leading-relaxed text-lg">
+                    Overcrowded evacuation centers in disaster-prone regions like Davao City require rapid, automated triage to replace slow, contact-based monitoring. This study validates a handheld 60-Gigahertz (GHz) millimeter-wave radar and infrared sensor prototype. By targeting resting Respiratory Rate (RR) estimation within a ±2 breaths/min equivalence margin and skin temperature within ±0.3°C, this non-contact approach provides foundational data for developing scalable triage tools for mass-casualty events.
+                </p>
+            </div>
         </div>
-      </header>
+    </header>
 
-      {/* Main Navigation */}
-      <main className="max-w-6xl mx-auto px-6 -mt-8 relative z-20 pb-24">
-        <nav className="flex overflow-x-auto hide-scrollbar gap-2 p-2 bg-white rounded-full shadow-lg border border-slate-100 mb-12">
-          {['overview', 'hardware', 'methodology', 'dsp'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`capitalize px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 flex-1 whitespace-nowrap ${
-                activeTab === tab 
-                  ? 'bg-teal-600 text-white shadow-md' 
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-teal-700'
-              }`}
-            >
-              {tab === 'dsp' ? 'DSP Pipeline' : tab}
+    <!-- Main Navigation -->
+    <main class="max-w-6xl mx-auto px-6 -mt-8 relative z-20 pb-24">
+        <nav class="flex overflow-x-auto hide-scrollbar gap-2 p-2 bg-white rounded-full shadow-lg border border-slate-100 mb-12">
+            <button data-target="tab-overview" class="tab-btn capitalize px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 flex-1 whitespace-nowrap bg-teal-600 text-white shadow-md">
+                Overview
             </button>
-          ))}
+            <button data-target="tab-hardware" class="tab-btn capitalize px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 flex-1 whitespace-nowrap text-slate-600 hover:bg-slate-100 hover:text-teal-700">
+                Hardware
+            </button>
+            <button data-target="tab-methodology" class="tab-btn capitalize px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 flex-1 whitespace-nowrap text-slate-600 hover:bg-slate-100 hover:text-teal-700">
+                Methodology
+            </button>
+            <button data-target="tab-dsp" class="tab-btn capitalize px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 flex-1 whitespace-nowrap text-slate-600 hover:bg-slate-100 hover:text-teal-700">
+                DSP Pipeline
+            </button>
         </nav>
 
-        {/* Tab Contents */}
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          
-          {/* TAB: OVERVIEW */}
-          {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-8">
-                <section className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
-                  <h2 className="text-3xl font-bold text-slate-800 mb-6 flex items-center gap-3">
-                    <Target className="text-teal-600" /> Background & Problem
-                  </h2>
-                  <p className="text-slate-600 leading-relaxed mb-4 text-lg">
-                    Climate-driven displacement frequently forces at-risk populations in the Philippines into temporary evacuation shelters, facing severe overcrowding and elevated infectious disease risks. In Davao City, riverine flooding routinely strains municipal response systems, creating immediate post-incident triage bottlenecks.
-                  </p>
-                  <div className="bg-amber-50 text-amber-900 p-5 rounded-2xl border border-amber-200 mt-6 flex gap-4">
-                    <AlertTriangle className="w-8 h-8 flex-shrink-0 text-amber-600" />
-                    <p>
-                      <strong>The Research Gap:</strong> Traditional manual vital sign assessments require physical contact, introducing delays (averaging 4 minutes per patient) and infection risks. While commercial 60GHz kits exist, they are bulky, expensive, and lack the rugged integration needed for frontline disaster operations.
-                    </p>
-                  </div>
-                </section>
-
-                <section className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
-                  <h2 className="text-3xl font-bold text-slate-800 mb-6 flex items-center gap-3">
-                    <CheckCircle2 className="text-teal-600" /> Objectives
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {objectives.map((obj, i) => (
-                      <div key={i} className="p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
-                        <div className="bg-white w-12 h-12 rounded-xl shadow-sm flex items-center justify-center mb-4">
-                          {obj.icon}
+        <!-- Tab Contents Wrapper -->
+        <div id="content-area">
+            
+            <!-- TAB: OVERVIEW -->
+            <div id="tab-overview" class="tab-content grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-8">
+                    <section class="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-teal-600"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            Background & Problem
+                        </h2>
+                        <p class="text-slate-600 leading-relaxed mb-4 text-lg">
+                            Climate-driven displacement frequently forces at-risk populations in the Philippines into temporary evacuation shelters, facing severe overcrowding and elevated infectious disease risks. In Davao City, riverine flooding routinely strains municipal response systems, creating immediate post-incident triage bottlenecks.
+                        </p>
+                        <div class="bg-amber-50 text-amber-900 p-5 rounded-2xl border border-amber-200 mt-6 flex gap-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 text-amber-600"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                            <p>
+                                <strong>The Research Gap:</strong> Traditional manual vital sign assessments require physical contact, introducing delays (averaging 4 minutes per patient) and infection risks. While commercial 60GHz kits exist, they are bulky, expensive, and lack the rugged integration needed for frontline disaster operations.
+                            </p>
                         </div>
-                        <h4 className="font-bold text-lg mb-2 text-slate-800">{obj.title}</h4>
-                        <p className="text-sm text-slate-600">{obj.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
+                    </section>
 
-              <div className="space-y-8">
-                <div className="bg-gradient-to-br from-blue-600 to-cyan-600 p-8 rounded-[2rem] text-white shadow-lg">
-                  <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                    <Zap className="w-6 h-6 text-yellow-300" /> Physics Primer
-                  </h3>
-                  <p className="text-blue-50 mb-4 text-sm leading-relaxed">
-                    The system relies on FMCW radar phase extraction. At 60 GHz (λ ≈ 5 mm), sub-millimeter chest-wall movement (4-12 mm) produces a tight phase response:
-                  </p>
-                  <div className="bg-black/20 p-4 rounded-xl font-mono text-center text-lg mb-4 backdrop-blur-sm">
-                    Δφ = 4πd / λ
-                  </div>
-                  <p className="text-blue-100 text-xs">
-                    This explains why 60 GHz outperforms 24 GHz: the shorter wavelength provides finer phase resolution per unit of physical displacement.
-                  </p>
+                    <section class="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-teal-600"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                            Objectives
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Obj 1 -->
+                            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                                <div class="bg-white w-12 h-12 rounded-xl shadow-sm flex items-center justify-center mb-4 text-blue-600">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                                </div>
+                                <h4 class="font-bold text-lg mb-2 text-slate-800">Respiratory Rate (RR)</h4>
+                                <p class="text-sm text-slate-600">Validate DSP pipeline for resting RR estimation within ±2 breaths/min using a mechanical chest phantom.</p>
+                            </div>
+                            <!-- Obj 2 -->
+                            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                                <div class="bg-white w-12 h-12 rounded-xl shadow-sm flex items-center justify-center mb-4 text-orange-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                                </div>
+                                <h4 class="font-bold text-lg mb-2 text-slate-800">Skin Temperature</h4>
+                                <p class="text-sm text-slate-600">Assess MLX90614 IR sensor accuracy within ±0.3°C against a clinically calibrated reference.</p>
+                            </div>
+                            <!-- Obj 3 -->
+                            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                                <div class="bg-white w-12 h-12 rounded-xl shadow-sm flex items-center justify-center mb-4 text-red-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                                </div>
+                                <h4 class="font-bold text-lg mb-2 text-slate-800">Alert Reliability</h4>
+                                <p class="text-sm text-slate-600">Characterize alert reliability with false-alarm rates < 5% during no-subject presence tests.</p>
+                            </div>
+                            <!-- Obj 4 -->
+                            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                                <div class="bg-white w-12 h-12 rounded-xl shadow-sm flex items-center justify-center mb-4 text-pink-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                                </div>
+                                <h4 class="font-bold text-lg mb-2 text-slate-800">Heart Rate (HR)</h4>
+                                <p class="text-sm text-slate-600">Report HR estimation as an exploratory finding due to 60GHz contactless detection complexity.</p>
+                            </div>
+                        </div>
+                    </section>
                 </div>
 
-                <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100">
-                  <h3 className="font-bold text-lg mb-4 text-slate-800">Significance & Alignment</h3>
-                  <ul className="space-y-3">
-                    <li className="flex gap-3 text-sm text-slate-600">
-                      <div className="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
-                      UM-Wide Research Agenda 2022–2027 (DRRM)
-                    </li>
-                    <li className="flex gap-3 text-sm text-slate-600">
-                      <div className="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
-                      Reduces triage time from 4 mins to &lt;1 min
-                    </li>
-                    <li className="flex gap-3 text-sm text-slate-600">
-                      <div className="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
-                      Aligns with DOST 7Ps (People, Protection, Productivity)
-                    </li>
-                    <li className="flex gap-3 text-sm text-slate-600">
-                      <div className="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
-                      SDG Goals 3 (Health), 7 (Clean Energy), 9 (Innovation)
-                    </li>
-                  </ul>
+                <div class="space-y-8">
+                    <div class="bg-gradient-to-br from-blue-600 to-cyan-600 p-8 rounded-[2rem] text-white shadow-lg">
+                        <h3 class="text-2xl font-bold mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-yellow-300"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            Physics Primer
+                        </h3>
+                        <p class="text-blue-50 mb-4 text-sm leading-relaxed">
+                            The system relies on FMCW radar phase extraction. At 60 GHz (λ ≈ 5 mm), sub-millimeter chest-wall movement (4-12 mm) produces a tight phase response:
+                        </p>
+                        <div class="bg-black/20 p-4 rounded-xl font-mono text-center text-lg mb-4 backdrop-blur-sm">
+                            Δφ = 4πd / λ
+                        </div>
+                        <p class="text-blue-100 text-xs">
+                            This explains why 60 GHz outperforms 24 GHz: the shorter wavelength provides finer phase resolution per unit of physical displacement.
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100">
+                        <h3 class="font-bold text-lg mb-4 text-slate-800">Significance & Alignment</h3>
+                        <ul class="space-y-3">
+                            <li class="flex gap-3 text-sm text-slate-600">
+                                <div class="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
+                                UM-Wide Research Agenda 2022–2027 (DRRM)
+                            </li>
+                            <li class="flex gap-3 text-sm text-slate-600">
+                                <div class="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
+                                Reduces triage time from 4 mins to &lt;1 min
+                            </li>
+                            <li class="flex gap-3 text-sm text-slate-600">
+                                <div class="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
+                                Aligns with DOST 7Ps (People, Protection, Productivity)
+                            </li>
+                            <li class="flex gap-3 text-sm text-slate-600">
+                                <div class="w-2 h-2 mt-1.5 rounded-full bg-teal-500"></div>
+                                SDG Goals 3 (Health), 7 (Clean Energy), 9 (Innovation)
+                            </li>
+                        </ul>
+                    </div>
                 </div>
-              </div>
             </div>
-          )}
 
-          {/* TAB: HARDWARE */}
-          {activeTab === 'hardware' && (
-            <div className="space-y-8 animate-in fade-in">
-              {/* Architecture Diagram */}
-              <section className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
-                <h2 className="text-3xl font-bold text-slate-800 mb-8 text-center">System Architecture</h2>
-                
-                {/* Custom CSS Grid Block Diagram */}
-                <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 relative">
-                  
-                  {/* Lines for Desktop */}
-                  <div className="hidden md:block absolute top-1/2 left-[15%] right-[15%] h-1 bg-slate-200 -z-10 -translate-y-1/2 rounded-full"></div>
-                  
-                  {/* Block 1: Inputs */}
-                  <div className="w-full md:w-1/3 flex flex-col gap-4 relative z-10">
-                    <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl shadow-sm hover:-translate-y-1 transition-transform">
-                      <div className="flex items-center gap-2 mb-2 text-blue-800 font-bold"><Radio className="w-5 h-5"/> MR60BHA2 Radar</div>
-                      <p className="text-xs text-blue-600">60 GHz Frontend (Phase/Range)</p>
-                    </div>
-                    <div className="bg-orange-50 border-2 border-orange-200 p-4 rounded-2xl shadow-sm hover:-translate-y-1 transition-transform">
-                      <div className="flex items-center gap-2 mb-2 text-orange-800 font-bold"><Thermometer className="w-5 h-5"/> MLX90614</div>
-                      <p className="text-xs text-orange-600">IR Non-contact Temperature</p>
-                    </div>
-                  </div>
-
-                  {/* Arrow Mobile */}
-                  <ArrowRight className="w-8 h-8 text-slate-300 md:hidden rotate-90 my-2" />
-
-                  {/* Block 2: Process */}
-                  <div className="w-full md:w-1/3 flex justify-center relative z-10">
-                     <div className="bg-teal-600 text-white border-4 border-white p-6 rounded-3xl shadow-xl w-full max-w-xs text-center hover:scale-105 transition-transform">
-                        <Cpu className="w-10 h-10 mx-auto mb-3 text-teal-200" />
-                        <h3 className="font-black text-xl mb-1">ESP32-C6</h3>
-                        <p className="text-teal-100 text-xs font-medium">MCU • Signal Fusion • Triage Logic</p>
-                     </div>
-                  </div>
-
-                  {/* Arrow Mobile */}
-                  <ArrowRight className="w-8 h-8 text-slate-300 md:hidden rotate-90 my-2" />
-
-                  {/* Block 3: Output */}
-                  <div className="w-full md:w-1/3 flex justify-end relative z-10">
-                    <div className="bg-slate-800 text-green-400 p-5 rounded-2xl shadow-2xl font-mono text-sm border-t-8 border-slate-700 w-full max-w-[240px]">
-                       <div className="mb-2 border-b border-slate-600 pb-2">SYS_READY_</div>
-                       <div>Target: YES</div>
-                       <div>RR: <span className="text-white">15 /min</span></div>
-                       <div>HR: <span className="text-white">76 BPM</span></div>
-                       <div>TMP: <span className="text-white">36.8°C</span></div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Tables Container */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Materials Table */}
-                <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
-                  <div className="p-6 bg-slate-50 border-b border-slate-100">
-                    <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                      <Settings className="w-5 h-5 text-teal-600"/> Components & Cost
-                    </h3>
-                  </div>
-                  <div className="p-6 overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="text-xs uppercase tracking-wider text-slate-500 border-b-2 border-slate-200">
-                          <th className="pb-3 pr-4 font-semibold">Component</th>
-                          <th className="pb-3 pr-4 font-semibold">Purpose</th>
-                          <th className="pb-3 font-semibold text-right">Est. Cost</th>
-                        </tr>
-                      </thead>
-                      <tbody className="text-sm">
-                        {materials.map((m, i) => (
-                          <tr key={i} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
-                            <td className="py-4 pr-4 font-medium text-slate-800">{m.item}</td>
-                            <td className="py-4 pr-4 text-slate-600">{m.purpose}</td>
-                            <td className="py-4 font-medium text-teal-700 text-right whitespace-nowrap">{m.cost}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Power Budget Table */}
-                <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden flex flex-col">
-                  <div className="p-6 bg-amber-50 border-b border-amber-100">
-                    <h3 className="text-xl font-bold text-amber-900 flex items-center gap-2">
-                      <Zap className="w-5 h-5 text-amber-600"/> Power Consumption Budget
-                    </h3>
-                  </div>
-                  <div className="p-6 overflow-x-auto flex-grow">
-                    <table className="w-full text-left border-collapse mb-4">
-                      <thead>
-                        <tr className="text-xs uppercase tracking-wider text-slate-500 border-b-2 border-slate-200">
-                          <th className="pb-3 font-semibold">Module</th>
-                          <th className="pb-3 font-semibold text-right">mA</th>
-                          <th className="pb-3 font-semibold text-right">mW</th>
-                        </tr>
-                      </thead>
-                      <tbody className="text-sm">
-                        {powerBudget.map((p, i) => (
-                          <tr key={i} className="border-b border-slate-100 last:border-0">
-                            <td className="py-3 font-medium text-slate-700">{p.component}</td>
-                            <td className="py-3 text-right text-slate-600">{p.current}</td>
-                            <td className="py-3 text-right text-slate-600">{p.power}</td>
-                          </tr>
-                        ))}
-                        <tr className="bg-slate-50 font-bold text-slate-800">
-                          <td className="py-3 px-2 rounded-l-lg">Total System Draw</td>
-                          <td className="py-3 text-right">~235 mA</td>
-                          <td className="py-3 text-right pr-2 rounded-r-lg">~1171 mW</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <div className="bg-amber-100/50 p-4 rounded-xl text-xs text-amber-800 border border-amber-200">
-                      <strong>Est. Runtime:</strong> 10,000 mAh / 235 mA ≈ 42.5 hours (ideal). Real-world runtime estimated at <strong>34–38 hours</strong> assuming 80–90% boost converter efficiency.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB: METHODOLOGY */}
-          {activeTab === 'methodology' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in">
-              <div className="space-y-8">
-                <section className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
-                  <h2 className="text-2xl font-bold text-slate-800 mb-4 flex items-center gap-2">
-                    <Users className="text-teal-600" /> Two-Phase Protocol
-                  </h2>
-                  <div className="relative border-l-2 border-teal-200 ml-3 mt-6 space-y-8 pb-4">
+            <!-- TAB: HARDWARE -->
+            <div id="tab-hardware" class="tab-content hidden space-y-8">
+                <!-- Architecture Diagram -->
+                <section class="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
+                    <h2 class="text-3xl font-bold text-slate-800 mb-8 text-center">System Architecture</h2>
                     
-                    <div className="relative pl-6">
-                      <div className="absolute w-4 h-4 bg-teal-500 rounded-full -left-[9px] top-1 border-4 border-white shadow-sm"></div>
-                      <h3 className="font-bold text-lg text-slate-800">Phase 1: Phantom Validation</h3>
-                      <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                        Evaluates prototype against a servo-actuated mechanical chest phantom mimicking respiration (9, 15, 20, 30 breaths/min). 50 trials per frequency at 0.5m and 1.0m. Generates RMSE baseline.
-                      </p>
-                    </div>
+                    <!-- Custom CSS Grid Block Diagram -->
+                    <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 relative">
+                        <!-- Lines for Desktop -->
+                        <div class="hidden md:block absolute top-1/2 left-[15%] right-[15%] h-1 bg-slate-200 -z-10 -translate-y-1/2 rounded-full"></div>
+                        
+                        <!-- Block 1: Inputs -->
+                        <div class="w-full md:w-1/3 flex flex-col gap-4 relative z-10">
+                            <div class="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl shadow-sm hover:-translate-y-1 transition-transform">
+                                <div class="flex items-center gap-2 mb-2 text-blue-800 font-bold">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                                    MR60BHA2 Radar
+                                </div>
+                                <p class="text-xs text-blue-600">60 GHz Frontend (Phase/Range)</p>
+                            </div>
+                            <div class="bg-orange-50 border-2 border-orange-200 p-4 rounded-2xl shadow-sm hover:-translate-y-1 transition-transform">
+                                <div class="flex items-center gap-2 mb-2 text-orange-800 font-bold">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                                    MLX90614
+                                </div>
+                                <p class="text-xs text-orange-600">IR Non-contact Temperature</p>
+                            </div>
+                        </div>
 
-                    <div className="relative pl-6">
-                      <div className="absolute w-4 h-4 bg-cyan-500 rounded-full -left-[9px] top-1 border-4 border-white shadow-sm"></div>
-                      <h3 className="font-bold text-lg text-slate-800">Phase 2: Pilot Study</h3>
-                      <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                        Minimal-risk study with 10-15 healthy adults. G*Power analysis dictates n=34 paired measurements minimum; study conducts 200 pairs. Compares RR to manual count, Temp to calibrated thermometer.
-                      </p>
-                    </div>
+                        <!-- Arrow Mobile -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-300 md:hidden rotate-90 my-2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
 
-                  </div>
+                        <!-- Block 2: Process -->
+                        <div class="w-full md:w-1/3 flex justify-center relative z-10">
+                            <div class="bg-teal-600 text-white border-4 border-white p-6 rounded-3xl shadow-xl w-full max-w-xs text-center hover:scale-105 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-3 text-teal-200"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                                <h3 class="font-black text-xl mb-1">ESP32-C6</h3>
+                                <p class="text-teal-100 text-xs font-medium">MCU • Signal Fusion • Triage Logic</p>
+                            </div>
+                        </div>
+
+                        <!-- Arrow Mobile -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-300 md:hidden rotate-90 my-2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+
+                        <!-- Block 3: Output -->
+                        <div class="w-full md:w-1/3 flex justify-end relative z-10">
+                            <div class="bg-slate-800 text-green-400 p-5 rounded-2xl shadow-2xl font-mono text-sm border-t-8 border-slate-700 w-full max-w-[240px]">
+                                <div class="mb-2 border-b border-slate-600 pb-2">SYS_READY_</div>
+                                <div>Target: YES</div>
+                                <div>RR: <span class="text-white">15 /min</span></div>
+                                <div>HR: <span class="text-white">76 BPM</span></div>
+                                <div>TMP: <span class="text-white">36.8°C</span></div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
-                <section className="bg-indigo-50 border border-indigo-100 p-8 rounded-[2rem] shadow-sm">
-                   <h2 className="text-xl font-bold text-indigo-900 mb-4">Statistical Analysis</h2>
-                   <p className="text-sm text-indigo-800 mb-4">
-                     The TOST (Two One-Sided Tests) procedure checks equivalence: can we rule out that true mean difference exceeds <strong>±2 breaths/min</strong>?
-                   </p>
-                   <div className="bg-white/60 p-4 rounded-xl font-mono text-sm text-indigo-900 shadow-sm border border-indigo-100/50 mb-3">
-                     MAD = median(|X_i - X̃|)
-                   </div>
-                   <p className="text-xs text-indigo-700">
-                     Median Absolute Deviation (MAD) flags motion artifacts. Data &gt; 3 MAD from median are excluded from primary FIR extraction to ensure signal integrity.
-                   </p>
-                </section>
-              </div>
-
-              {/* Custom SVG Test Setup */}
-              <div className="bg-slate-800 p-8 rounded-[2rem] shadow-2xl text-white relative overflow-hidden flex flex-col justify-center">
-                <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '24px 24px' }}></div>
-                
-                <h2 className="text-xl font-bold text-slate-100 mb-8 relative z-10 text-center">Experimental Setup (Obstruction Case)</h2>
-                
-                <div className="relative z-10 w-full aspect-video flex items-center justify-between px-4 sm:px-12">
-                  
-                  {/* Device Node */}
-                  <div className="flex flex-col items-center">
-                    <div className="bg-teal-500 w-12 h-16 rounded-lg border-2 border-teal-300 shadow-[0_0_15px_rgba(20,184,166,0.5)] flex items-center justify-center">
-                      <div className="w-8 h-8 rounded-full bg-teal-800 border border-teal-400"></div>
+                <!-- Tables Container -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Materials Table -->
+                    <div class="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-6 bg-slate-50 border-b border-slate-100">
+                            <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-teal-600"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                Components & Cost
+                            </h3>
+                        </div>
+                        <div class="p-6 overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="text-xs uppercase tracking-wider text-slate-500 border-b-2 border-slate-200">
+                                        <th class="pb-3 pr-4 font-semibold">Component</th>
+                                        <th class="pb-3 pr-4 font-semibold">Purpose</th>
+                                        <th class="pb-3 font-semibold text-right">Est. Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-sm">
+                                    <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
+                                        <td class="py-4 pr-4 font-medium text-slate-800">MR60BHA2 Kit (XIAO ESP32-C6)</td>
+                                        <td class="py-4 pr-4 text-slate-600">Non-contact HR & RR detection</td>
+                                        <td class="py-4 font-medium text-teal-700 text-right whitespace-nowrap">₱1,400–1,500</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
+                                        <td class="py-4 pr-4 font-medium text-slate-800">MLX90614 IR</td>
+                                        <td class="py-4 pr-4 text-slate-600">Rapid superficial skin temp reading</td>
+                                        <td class="py-4 font-medium text-teal-700 text-right whitespace-nowrap">₱250–450</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
+                                        <td class="py-4 pr-4 font-medium text-slate-800">Output Peripherals</td>
+                                        <td class="py-4 pr-4 text-slate-600">Audio-visual triage alerts</td>
+                                        <td class="py-4 font-medium text-teal-700 text-right whitespace-nowrap">₱200–350</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
+                                        <td class="py-4 pr-4 font-medium text-slate-800">5V Powerbank</td>
+                                        <td class="py-4 pr-4 text-slate-600">Portable power for disaster zones</td>
+                                        <td class="py-4 font-medium text-teal-700 text-right whitespace-nowrap">User supplied</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                    <span className="text-xs text-teal-300 mt-3 font-mono">ESP32 / 60GHz</span>
-                  </div>
 
-                  {/* Waves & Obstruction */}
-                  <div className="flex-grow flex items-center justify-center relative h-full">
-                    {/* Animated Waves */}
-                    <div className="absolute left-0 w-full h-full flex items-center overflow-hidden">
-                       <svg className="w-full h-24" preserveAspectRatio="none">
-                         <path d="M 0 50 Q 25 10 50 50 T 100 50 T 150 50 T 200 50 T 250 50" fill="transparent" stroke="rgba(45, 212, 191, 0.4)" strokeWidth="3" strokeDasharray="10 5">
-                            <animate attributeName="stroke-dashoffset" from="15" to="0" dur="1s" repeatCount="indefinite" />
-                         </path>
-                         <path d="M 0 50 Q 25 90 50 50 T 100 50 T 150 50 T 200 50 T 250 50" fill="transparent" stroke="rgba(45, 212, 191, 0.4)" strokeWidth="3" strokeDasharray="10 5">
-                            <animate attributeName="stroke-dashoffset" from="15" to="0" dur="1.2s" repeatCount="indefinite" />
-                         </path>
-                       </svg>
+                    <!-- Power Budget Table -->
+                    <div class="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden flex flex-col">
+                        <div class="p-6 bg-amber-50 border-b border-amber-100">
+                            <h3 class="text-xl font-bold text-amber-900 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-amber-600"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                Power Consumption Budget
+                            </h3>
+                        </div>
+                        <div class="p-6 overflow-x-auto flex-grow">
+                            <table class="w-full text-left border-collapse mb-4">
+                                <thead>
+                                    <tr class="text-xs uppercase tracking-wider text-slate-500 border-b-2 border-slate-200">
+                                        <th class="pb-3 font-semibold">Module</th>
+                                        <th class="pb-3 font-semibold text-right">mA</th>
+                                        <th class="pb-3 font-semibold text-right">mW</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-sm">
+                                    <tr class="border-b border-slate-100 last:border-0">
+                                        <td class="py-3 font-medium text-slate-700">MR60BHA2 Kit</td>
+                                        <td class="py-3 text-right text-slate-600">160.0</td>
+                                        <td class="py-3 text-right text-slate-600">800.0</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 last:border-0">
+                                        <td class="py-3 font-medium text-slate-700">20×4 LCD</td>
+                                        <td class="py-3 text-right text-slate-600">60.0</td>
+                                        <td class="py-3 text-right text-slate-600">300.0</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 last:border-0">
+                                        <td class="py-3 font-medium text-slate-700">MLX90614 IR Sensor</td>
+                                        <td class="py-3 text-right text-slate-600">2.0</td>
+                                        <td class="py-3 text-right text-slate-600">6.6</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 last:border-0">
+                                        <td class="py-3 font-medium text-slate-700">Buzzer & LEDs</td>
+                                        <td class="py-3 text-right text-slate-600">13.0</td>
+                                        <td class="py-3 text-right text-slate-600">65.0</td>
+                                    </tr>
+                                    <tr class="bg-slate-50 font-bold text-slate-800">
+                                        <td class="py-3 px-2 rounded-l-lg">Total System Draw</td>
+                                        <td class="py-3 text-right">~235 mA</td>
+                                        <td class="py-3 text-right pr-2 rounded-r-lg">~1171 mW</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="bg-amber-100/50 p-4 rounded-xl text-xs text-amber-800 border border-amber-200">
+                                <strong>Est. Runtime:</strong> 10,000 mAh / 235 mA ≈ 42.5 hours (ideal). Real-world runtime estimated at <strong>34–38 hours</strong> assuming 80–90% boost converter efficiency.
+                            </div>
+                        </div>
                     </div>
+                </div>
+            </div>
 
-                    {/* Obstruction */}
-                    <div className="w-8 h-32 bg-amber-900/60 border-2 border-dashed border-amber-500 rounded-sm relative z-20 flex items-center justify-center backdrop-blur-sm">
-                      <span className="text-[10px] text-amber-200 -rotate-90 whitespace-nowrap">Cardboard Debris</span>
-                    </div>
-                  </div>
+            <!-- TAB: METHODOLOGY -->
+            <div id="tab-methodology" class="tab-content hidden grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="space-y-8">
+                    <section class="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-teal-600"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            Two-Phase Protocol
+                        </h2>
+                        <div class="relative border-l-2 border-teal-200 ml-3 mt-6 space-y-8 pb-4">
+                            
+                            <div class="relative pl-6">
+                                <div class="absolute w-4 h-4 bg-teal-500 rounded-full -left-[9px] top-1 border-4 border-white shadow-sm"></div>
+                                <h3 class="font-bold text-lg text-slate-800">Phase 1: Phantom Validation</h3>
+                                <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                                    Evaluates prototype against a servo-actuated mechanical chest phantom mimicking respiration (9, 15, 20, 30 breaths/min). 50 trials per frequency at 0.5m and 1.0m. Generates RMSE baseline.
+                                </p>
+                            </div>
 
-                  {/* Subject Node */}
-                  <div className="flex flex-col items-center relative z-20">
-                     <svg width="60" height="100" viewBox="0 0 60 100" className="text-slate-300">
-                        <circle cx="30" cy="15" r="12" fill="currentColor"/>
-                        <path d="M15,40 Q30,30 45,40 L45,80 L15,80 Z" fill="currentColor"/>
-                        <line x1="15" y1="80" x2="15" y2="100" stroke="currentColor" strokeWidth="8" strokeLinecap="round"/>
-                        <line x1="45" y1="80" x2="45" y2="100" stroke="currentColor" strokeWidth="8" strokeLinecap="round"/>
-                     </svg>
-                     <span className="text-xs text-slate-300 mt-2">Subject (1.0m)</span>
-                  </div>
+                            <div class="relative pl-6">
+                                <div class="absolute w-4 h-4 bg-cyan-500 rounded-full -left-[9px] top-1 border-4 border-white shadow-sm"></div>
+                                <h3 class="font-bold text-lg text-slate-800">Phase 2: Pilot Study</h3>
+                                <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                                    Minimal-risk study with 10-15 healthy adults. G*Power analysis dictates n=34 paired measurements minimum; study conducts 200 pairs. Compares RR to manual count, Temp to calibrated thermometer.
+                                </p>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <section class="bg-indigo-50 border border-indigo-100 p-8 rounded-[2rem] shadow-sm">
+                        <h2 class="text-xl font-bold text-indigo-900 mb-4">Statistical Analysis</h2>
+                        <p class="text-sm text-indigo-800 mb-4">
+                            The TOST (Two One-Sided Tests) procedure checks equivalence: can we rule out that true mean difference exceeds <strong>±2 breaths/min</strong>?
+                        </p>
+                        <div class="bg-white/60 p-4 rounded-xl font-mono text-sm text-indigo-900 shadow-sm border border-indigo-100/50 mb-3">
+                            MAD = median(|X_i - X̃|)
+                        </div>
+                        <p class="text-xs text-indigo-700">
+                            Median Absolute Deviation (MAD) flags motion artifacts. Data &gt; 3 MAD from median are excluded from primary FIR extraction to ensure signal integrity.
+                        </p>
+                    </section>
                 </div>
 
-                <div className="flex justify-between mt-8 relative z-10 border-t border-slate-700 pt-4">
-                  <span className="text-xs text-slate-400 flex items-center gap-1"><Target className="w-3 h-3"/> Target: Seated still for 60s</span>
-                  <span className="text-xs text-teal-400 font-mono">Distance: 1.0 meters</span>
+                <!-- Custom SVG Test Setup -->
+                <div class="bg-slate-800 p-8 rounded-[2rem] shadow-2xl text-white relative overflow-hidden flex flex-col justify-center">
+                    <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 24px 24px;"></div>
+                    
+                    <h2 class="text-xl font-bold text-slate-100 mb-8 relative z-10 text-center">Experimental Setup (Obstruction Case)</h2>
+                    
+                    <div class="relative z-10 w-full aspect-video flex items-center justify-between px-4 sm:px-12">
+                        <!-- Device Node -->
+                        <div class="flex flex-col items-center">
+                            <div class="bg-teal-500 w-12 h-16 rounded-lg border-2 border-teal-300 shadow-[0_0_15px_rgba(20,184,166,0.5)] flex items-center justify-center">
+                                <div class="w-8 h-8 rounded-full bg-teal-800 border border-teal-400"></div>
+                            </div>
+                            <span class="text-xs text-teal-300 mt-3 font-mono">ESP32 / 60GHz</span>
+                        </div>
+
+                        <!-- Waves & Obstruction -->
+                        <div class="flex-grow flex items-center justify-center relative h-full">
+                            <!-- Animated Waves -->
+                            <div class="absolute left-0 w-full h-full flex items-center overflow-hidden">
+                                <svg class="w-full h-24" preserveAspectRatio="none">
+                                    <path d="M 0 50 Q 25 10 50 50 T 100 50 T 150 50 T 200 50 T 250 50" fill="transparent" stroke="rgba(45, 212, 191, 0.4)" stroke-width="3" stroke-dasharray="10 5">
+                                        <animate attributeName="stroke-dashoffset" from="15" to="0" dur="1s" repeatCount="indefinite" />
+                                    </path>
+                                    <path d="M 0 50 Q 25 90 50 50 T 100 50 T 150 50 T 200 50 T 250 50" fill="transparent" stroke="rgba(45, 212, 191, 0.4)" stroke-width="3" stroke-dasharray="10 5">
+                                        <animate attributeName="stroke-dashoffset" from="15" to="0" dur="1.2s" repeatCount="indefinite" />
+                                    </path>
+                                </svg>
+                            </div>
+
+                            <!-- Obstruction -->
+                            <div class="w-8 h-32 bg-amber-900/60 border-2 border-dashed border-amber-500 rounded-sm relative z-20 flex items-center justify-center backdrop-blur-sm">
+                                <span class="text-[10px] text-amber-200 -rotate-90 whitespace-nowrap">Cardboard Debris</span>
+                            </div>
+                        </div>
+
+                        <!-- Subject Node -->
+                        <div class="flex flex-col items-center relative z-20">
+                            <svg width="60" height="100" viewBox="0 0 60 100" class="text-slate-300">
+                                <circle cx="30" cy="15" r="12" fill="currentColor"/>
+                                <path d="M15,40 Q30,30 45,40 L45,80 L15,80 Z" fill="currentColor"/>
+                                <line x1="15" y1="80" x2="15" y2="100" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+                                <line x1="45" y1="80" x2="45" y2="100" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+                            </svg>
+                            <span class="text-xs text-slate-300 mt-2">Subject (1.0m)</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between mt-8 relative z-10 border-t border-slate-700 pt-4">
+                        <span class="text-xs text-slate-400 flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                            Target: Seated still for 60s
+                        </span>
+                        <span class="text-xs text-teal-400 font-mono">Distance: 1.0 meters</span>
+                    </div>
                 </div>
-              </div>
-
             </div>
-          )}
 
-          {/* TAB: DSP PIPELINE */}
-          {activeTab === 'dsp' && (
-            <div className="bg-white p-6 md:p-12 rounded-[3rem] shadow-sm border border-slate-100 animate-in fade-in max-w-4xl mx-auto">
-              <h2 className="text-3xl font-bold text-slate-800 mb-10 text-center">Digital Signal Processing Pipeline</h2>
-              
-              <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 md:before:mx-auto before:-translate-x-px md:before:translate-x-0 before:h-full before:w-1 before:bg-gradient-to-b before:from-teal-100 before:via-teal-300 before:to-slate-100">
+            <!-- TAB: DSP PIPELINE -->
+            <div id="tab-dsp" class="tab-content hidden bg-white p-6 md:p-12 rounded-[3rem] shadow-sm border border-slate-100 max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-slate-800 mb-10 text-center">Digital Signal Processing Pipeline</h2>
                 
-                {[
-                  { step: "1", title: "Target Presence", desc: "ESP32 idle in standby. Radar confirms human presence to begin active sampling.", color: "bg-slate-200 text-slate-600" },
-                  { step: "2", title: "Phase Extraction", desc: "Raw UART phase/range data received from 60GHz frontend. Phase unwrapping executed.", color: "bg-teal-100 text-teal-700 border-teal-300" },
-                  { step: "3", title: "FIR Bandpass", desc: "Isolate frequencies: 0.1–0.5 Hz (RR) and 0.8–2.5 Hz (HR). Filters motion >3 MAD.", color: "bg-teal-200 text-teal-800 border-teal-400" },
-                  { step: "4", title: "FFT & Windowing", desc: "Apply 1024-sample Hamming window with 50% overlap. Fast Fourier Transform to frequency domain.", color: "bg-cyan-200 text-cyan-800 border-cyan-400" },
-                  { step: "5", title: "Peak Detection & Sensor Fusion", desc: "Identify spectral peaks for HR/RR. Concurrently average 60s of MLX90614 IR Temp data.", color: "bg-blue-200 text-blue-800 border-blue-400" },
-                  { step: "6", title: "Triage Logic & Output", desc: "Compare against normal bounds (e.g., HR 60-100). Trigger active buzzer if abnormal; update LCD.", color: "bg-indigo-600 text-white shadow-md border-indigo-700" }
-                ].map((item, idx) => (
-                  <div key={idx} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                <div class="space-y-4 relative before:absolute before:inset-0 before:ml-5 md:before:mx-auto before:-translate-x-px md:before:translate-x-0 before:h-full before:w-1 before:bg-gradient-to-b before:from-teal-100 before:via-teal-300 before:to-slate-100">
                     
-                    {/* Marker */}
-                    <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 shrink-0">
-                      {item.step}
+                    <!-- Step 1 -->
+                    <div class="relative flex items-center justify-between md:justify-normal md:flex-row-reverse group">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:-translate-x-1/2 z-10 shrink-0">1</div>
+                        <div class="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white relative">
+                            <div class="absolute inset-0 rounded-2xl opacity-10 bg-slate-200"></div>
+                            <h4 class="font-bold text-lg mb-1 relative z-10 text-slate-800">Target Presence</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed relative z-10">ESP32 idle in standby. Radar confirms human presence to begin active sampling.</p>
+                        </div>
                     </div>
                     
-                    {/* Card */}
-                    <div className="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white relative">
-                      <div className={`absolute inset-0 rounded-2xl opacity-10 ${item.color.split(' ')[0]}`}></div>
-                      <h4 className={`font-bold text-lg mb-1 relative z-10 text-slate-800`}>{item.title}</h4>
-                      <p className="text-sm text-slate-600 leading-relaxed relative z-10">{item.desc}</p>
+                    <!-- Step 2 -->
+                    <div class="relative flex items-center justify-between md:justify-normal md:flex-row group">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:translate-x-1/2 z-10 shrink-0">2</div>
+                        <div class="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 border-teal-300 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white relative">
+                            <div class="absolute inset-0 rounded-2xl opacity-10 bg-teal-100"></div>
+                            <h4 class="font-bold text-lg mb-1 relative z-10 text-slate-800">Phase Extraction</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed relative z-10">Raw UART phase/range data received from 60GHz frontend. Phase unwrapping executed.</p>
+                        </div>
                     </div>
-                  </div>
-                ))}
+                    
+                    <!-- Step 3 -->
+                    <div class="relative flex items-center justify-between md:justify-normal md:flex-row-reverse group">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:-translate-x-1/2 z-10 shrink-0">3</div>
+                        <div class="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 border-teal-400 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white relative">
+                            <div class="absolute inset-0 rounded-2xl opacity-10 bg-teal-200"></div>
+                            <h4 class="font-bold text-lg mb-1 relative z-10 text-slate-800">FIR Bandpass</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed relative z-10">Isolate frequencies: 0.1–0.5 Hz (RR) and 0.8–2.5 Hz (HR). Filters motion &gt;3 MAD.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 4 -->
+                    <div class="relative flex items-center justify-between md:justify-normal md:flex-row group">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:translate-x-1/2 z-10 shrink-0">4</div>
+                        <div class="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 border-cyan-400 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white relative">
+                            <div class="absolute inset-0 rounded-2xl opacity-10 bg-cyan-200"></div>
+                            <h4 class="font-bold text-lg mb-1 relative z-10 text-slate-800">FFT & Windowing</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed relative z-10">Apply 1024-sample Hamming window with 50% overlap. Fast Fourier Transform to frequency domain.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 5 -->
+                    <div class="relative flex items-center justify-between md:justify-normal md:flex-row-reverse group">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:-translate-x-1/2 z-10 shrink-0">5</div>
+                        <div class="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 border-blue-400 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white relative">
+                            <div class="absolute inset-0 rounded-2xl opacity-10 bg-blue-200"></div>
+                            <h4 class="font-bold text-lg mb-1 relative z-10 text-slate-800">Peak Detection & Sensor Fusion</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed relative z-10">Identify spectral peaks for HR/RR. Concurrently average 60s of MLX90614 IR Temp data.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 6 -->
+                    <div class="relative flex items-center justify-between md:justify-normal md:flex-row group">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-teal-500 text-white font-bold shadow-sm md:order-1 md:translate-x-1/2 z-10 shrink-0">6</div>
+                        <div class="w-[calc(100%-3rem)] md:w-[calc(50%-3rem)] p-5 rounded-2xl border-2 border-indigo-700 shadow-md bg-indigo-600 relative">
+                            <h4 class="font-bold text-lg mb-1 relative z-10 text-white">Triage Logic & Output</h4>
+                            <p class="text-sm text-indigo-100 leading-relaxed relative z-10">Compare against normal bounds (e.g., HR 60-100). Trigger active buzzer if abnormal; update LCD.</p>
+                        </div>
+                    </div>
 
-              </div>
+                </div>
             </div>
-          )}
 
         </div>
-      </main>
-      
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-8 text-center text-sm border-t-4 border-teal-500">
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm border-t-4 border-teal-500">
         <p>© 2026 University of Mindanao • Electronics Engineering Program</p>
-        <p className="mt-1 opacity-60">Prototype Development for Disaster Aid Management</p>
-      </footer>
-    </div>
-  );
-}
+        <p class="mt-1 opacity-60">Prototype Development for Disaster Aid Management</p>
+    </footer>
+
+    <!-- Interactive Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-target');
+
+                    // 1. Reset all buttons
+                    tabBtns.forEach(b => {
+                        b.classList.remove('bg-teal-600', 'text-white', 'shadow-md');
+                        b.classList.add('text-slate-600', 'hover:bg-slate-100', 'hover:text-teal-700');
+                    });
+
+                    // 2. Hide all contents
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+
+                    // 3. Highlight clicked button
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'hover:text-teal-700');
+                    btn.classList.add('bg-teal-600', 'text-white', 'shadow-md');
+
+                    // 4. Show target content
+                    const targetContent = document.getElementById(targetId);
+                    if (targetContent) {
+                        targetContent.classList.remove('hidden');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
